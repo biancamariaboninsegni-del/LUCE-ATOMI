@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+<script>
+let particles = [];
+let numParticles = 120;
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  // Creiamo la "polvere" iniziale sparsa nel buio
+  for (let i = 0; i < numParticles; i++) {
+    particles.push(new Particle());
+  }
+}
+
+function draw() {
+  background(0, 40); // Effetto scia: il nero non cancella tutto subito
+
+  // Disegniamo il fascio di luce (un gradiente radiale)
+  drawLight();
+
+  for (let p of particles) {
+    p.update();
+    p.display();
+  }
+}
+
+function drawLight() {
+  // Simula la luce che entra dalla finestra seguendo il tuo sguardo (mouse)
+  noStroke();
+  for (let r = 400; r > 0; r -= 20) {
+    fill(255, 255, 240, map(r, 0, 400, 15, 0));
+    ellipse(mouseX, mouseY, r, r);
+  }
+}
+
+class Particle {
+  constructor() {
+    this.pos = createVector(random(width), random(height));
+    this.vel = createVector(random(-0.5, 0.5), random(-0.5, 0.5));
+    this.acc = createVector();
+    this.maxSpeed = 2;
+  }
+
+  update() {
+    // Moto Browniano: un piccolo tremolio costante
+    this.acc.add(p5.Vector.random2D().mult(0.05));
+    
+    // Attrazione verso la luce: la polvere brilla e si muove se illuminata
+    let d = dist(this.pos.x, this.pos.y, mouseX, mouseY);
+    if (d < 200) {
+      let force = createVector(mouseX - this.pos.x, mouseY - this.pos.y);
+      force.setMag(0.1);
+      this.acc.add(force);
+    }
+
+    this.vel.add(this.acc);
+    this.vel.limit(this.maxSpeed);
+    this.pos.add(this.vel);
+    this.acc.mult(0); // Reset accelerazione
+
+    // Bordi infiniti
+    if (this.pos.x > width) this.pos.x = 0;
+    if (this.pos.x < 0) this.pos.x = width;
+    if (this.pos.y > height) this.pos.y = 0;
+    if (this.pos.y < 0) this.pos.y = height;
+  }
+
+  display() {
+    let d = dist(this.pos.x, this.pos.y, mouseX, mouseY);
+    // Se la polvere è vicina alla luce, diventa "oro" e brilla
+    let brightness = map(d, 0, 300, 255, 50);
+    stroke(255, 255, 230, brightness);
+    strokeWeight(random(1, 3)); // Effetto scintillio
+    point(this.pos.x, this.pos.y);
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+</script>
+</body>
+</html>
